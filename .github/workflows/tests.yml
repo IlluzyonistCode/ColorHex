@@ -1,0 +1,31 @@
+name: autotests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Установка зависимостей
+        run: pip install -r requirements.txt
+      - name: Smoke-набор (headless Chrome)
+        env:
+          COLOR16_HEADLESS: "1"
+          # изменяющие данные сценарии в CI не запускаем
+          COLOR16_RUN_MUTATING: "0"
+        run: pytest -m smoke --html=report.html -v
+      - name: Публикация артефактов (отчёт и скриншоты)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            report.html
+            screenshots/
